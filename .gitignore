@@ -3,3 +3,4 @@ package/
 Thumbs.db
 *.tmp
 *.swp
+.copilottracking/
