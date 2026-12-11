@@ -1,8 +1,15 @@
-## Worktree
+# Worktree functions
 
-The worktree functions in `Functions\Worktree-Functions.ps1` are loaded by the module.
+The worktree functions in `Functions\Worktree-Functions.ps1` are loaded by the module. This is the detailed guide; the root [README](../README.md#usage) shows short examples.
 
-### Task and user story worktrees
+## Table of Contents
+
+- [Task and user story worktrees](#task-and-user-story-worktrees)
+- [Bug worktrees](#bug-worktrees)
+- [Preview changes](#preview-changes)
+- [Review worktrees](#review-worktrees)
+
+## Task and user story worktrees
 
 Supply a positive numeric task or user story ID:
 
@@ -45,7 +52,7 @@ cannot be fetched, normal cleanup stops. `-Force` skips this check and explicitl
 discards uncommitted files and unpushed commits, but does not bypass Git locks
 or repository/branch identity checks. Both commands support `-WhatIf`.
 
-### Bug worktrees
+## Bug worktrees
 
 Bug worktrees use `bug-` instead of `feat-` and have the same suffix, base
 branch, cleanup, and preview options:
@@ -59,7 +66,7 @@ The local branch and sibling folder are `bug-54321-fix-login`; the remote
 branch is `origin/bug-54321-fix-login`. `-BugId` is an alias for
 `-WorkItemId`.
 
-### Preview changes
+## Preview changes
 
 All six worktree commands support `-WhatIf`. Creation and removal return a
 plan containing the repository path, local branch, remote branch, source branch
@@ -77,7 +84,7 @@ or create or delete branches and folders. Removal previews do not require the
 worktree to exist. Remote availability and removal safety checks still apply
 when executing the command without `-WhatIf`.
 
-### Review worktrees
+## Review worktrees
 
 Supply the PR source branch name without `origin/` or `refs/heads/` prefixes:
 
@@ -120,9 +127,6 @@ Both functions support `-WhatIf`. Git errors are surfaced without continuing
 to subsequent cleanup steps. Locked worktrees and worktrees containing
 submodules remain subject to Git's removal safeguards.
 
-Run the worktree integration tests with Pester (they use temporary local Git
-repositories and do not access the real remote):
-
-```powershell
-Invoke-Pester .\Tests\Worktree-Functions.Tests.ps1
-```
+The worktree tests use temporary local Git repositories and do not access the
+real remote. See [Running the Tests](../Tests/README.md#running-the-tests) for
+how to run them.

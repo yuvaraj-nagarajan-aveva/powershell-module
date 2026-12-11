@@ -2,13 +2,14 @@
 
 ## Overview
 
-> UVModule is a PowerShell module that adds Git worktree commands for task, user story, bug, and pull request review branches.
+> UVModule is a PowerShell module that adds Git worktree commands for task, user story, bug, and pull request review branches, and read-only commands that list your GitHub pull requests that need attention.
 
 The module (`Author` in `UVModule.psd1`: Yuvaraj Nagarajan) is described in its manifest as
-"Personal PowerShell utilities, including Git worktree commands." It is for developers who
-keep each piece of work in its own sibling worktree folder instead of switching branches in one
-checkout. The six exported commands create and remove worktrees with consistent branch and
-folder names, publish feature and bug branches to `origin`, and support `-WhatIf` previews.
+"Personal PowerShell utilities, including Git worktree commands and GitHub pull request attention commands."
+It is for developers who keep each piece of work in its own sibling worktree folder instead of
+switching branches in one checkout. The six worktree commands create and remove worktrees with
+consistent branch and folder names, publish feature and bug branches to `origin`, and support
+`-WhatIf` previews. The three pull request attention commands only read data from GitHub.
 
 ## Table of Contents
 
@@ -23,6 +24,7 @@ folder names, publish feature and bug branches to `origin`, and support `-WhatIf
   - [Bug worktrees](#bug-worktrees)
   - [Preview changes](#preview-changes)
   - [Review worktrees](#review-worktrees)
+  - [Pull request attention](#pull-request-attention)
 - [Architecture](#architecture)
   - [High-Level Overview](#high-level-overview)
   - [Components](#components)
@@ -31,6 +33,7 @@ folder names, publish feature and bug branches to `origin`, and support `-WhatIf
   - [Running Tests](#running-tests)
   - [Building](#building)
   - [Build and release](#build-and-release)
+  - [Documentation](#documentation)
 - [Troubleshooting](#troubleshooting)
 
 ## Features
@@ -38,8 +41,9 @@ folder names, publish feature and bug branches to `origin`, and support `-WhatIf
 - **Task and user story worktrees** - `New-Worktree` / `Remove-Worktree` use `feat-<id>[-<suffix>]` branches and folders.
 - **Bug worktrees** - `New-BugWorktree` / `Remove-BugWorktree` use `bug-<id>[-<suffix>]` branches and folders.
 - **Review worktrees** - `New-ReviewWorktree` / `Remove-ReviewWorktree` check out a PR source branch as `review/<branch>`.
+- **Pull request attention** - `Get-PullRequestWithUnresolvedThread`, `Get-ApprovedPullRequestNotMerged` and `Get-PullRequestNeedingAttention` list your open GitHub PRs with unresolved review threads, approvals awaiting merge, or both.
 - **Safe removal** - removal refuses uncommitted changes and unpushed commits unless `-Force` is supplied.
-- **Previews** - all six commands support `-WhatIf` and return a plan without changing anything.
+- **Previews** - all six worktree commands support `-WhatIf` and return a plan without changing anything.
 - **Packaged release** - published to a GitHub Packages NuGet feed and installed with PSResourceGet.
 
 ## Getting Started
@@ -52,7 +56,8 @@ folder names, publish feature and bug branches to `origin`, and support `-WhatIf
 - `Microsoft.PowerShell.PSResourceGet` 1.1.0 or later for installing from the feed and building the package. PowerShell 7.4 and later include PSResourceGet; see [PSResourceGet installation](https://learn.microsoft.com/powershell/gallery/powershellget/install-powershellget).
 
 **Optional:**
-- Pester 3.4.0 - to run the worktree tests (the version used by CI)
+- [GitHub CLI](https://cli.github.com) on `PATH`, signed in with `gh auth login` - for the pull request attention commands
+- Pester 3.4.0 - to run the tests (the version used by CI)
 - A GitHub personal access token (classic) with `read:packages` - to install from GitHub Packages
 
 ### Installation
@@ -109,6 +114,8 @@ prompts for confirmation. `Register-PSRepository` and `Install-Module` are
 PowerShellGet v2 commands; use the PSResourceGet commands above for this
 GitHub Packages feed.
 
+For publishing instructions, see [Build and release](./docs/BuildRelease.md).
+
 #### Option 2: Import from a checkout
 
 Import the module in the current PowerShell session with the path to `UVModule.psm1`:
@@ -154,38 +161,63 @@ Get-Command -Module UVModule
 New-Worktree -TaskId 12345 -WhatIf | Format-List
 ```
 
-**Expected Result:** `Get-Command` lists the six exported commands (`New-Worktree`, `Remove-Worktree`,
-`New-BugWorktree`, `Remove-BugWorktree`, `New-ReviewWorktree`, `Remove-ReviewWorktree`). Run the
-`New-Worktree` preview from inside a Git repository with an `origin` remote.
+**Expected Result:** `Get-Command` lists the nine exported commands: the six worktree commands
+(`New-Worktree`, `Remove-Worktree`, `New-BugWorktree`, `Remove-BugWorktree`, `New-ReviewWorktree`,
+`Remove-ReviewWorktree`) and the three pull request attention commands
+(`Get-PullRequestWithUnresolvedThread`, `Get-ApprovedPullRequestNotMerged`,
+`Get-PullRequestNeedingAttention`). Run the `New-Worktree` preview from inside a Git repository
+with an `origin` remote.
 
 ## Usage
 
-The worktree functions in `Functions\Worktree-Functions.ps1` are loaded by the module.
+The worktree functions in `Functions\Worktree-Functions.ps1` and the pull request attention
+functions in `Functions\PullRequestAttention-Functions.ps1` are loaded by the module. The examples
+below are short; see [Worktree functions](./docs/Worktree.md) and
+[Pull request attention](./docs/PullRequestAttention.md) for all options and rules.
 
 ### Task and user story worktrees
 
-Supply a positive numeric task or user story ID:
+Supply a positive numeric task or user story ID. `-BranchName` adds an optional suffix to the local
+and remote branch names and the worktree folder:
 
 ```powershell
 New-Worktree -TaskId 12345
 New-Worktree -UserStoryId 67890 -BaseBranch develop
-Remove-Worktree -TaskId 12345
-Remove-Worktree -UserStoryId 67890
-```
-
-`-WorkItemId` (or the first positional argument) accepts either kind of ID.
-Creation fetches `origin/main` by default. `-BranchName` adds an optional
-suffix to the local and remote branch names and the worktree folder:
-
-```powershell
 New-Worktree -TaskId 12345 -BranchName add-search
 Remove-Worktree -TaskId 12345 -BranchName add-search
+```
+
+See [Task and user story worktrees](./docs/Worktree.md#task-and-user-story-worktrees).
+
+### Bug worktrees
+
+```powershell
 New-BugWorktree -BugId 54321 -BranchName fix-login
-New-ReviewWorktree -BranchName '12345-feature'
+Remove-BugWorktree -BugId 54321 -BranchName fix-login
+```
+
+See [Bug worktrees](./docs/Worktree.md#bug-worktrees).
+
+### Preview changes
+
+```powershell
 New-Worktree -TaskId 12345 -WhatIf | Format-List
 ```
 
-See [Worktree functions](./docs/Worktree.md) for all options.
+See [Preview changes](./docs/Worktree.md#preview-changes).
+
+### Review worktrees
+
+Supply the PR source branch name without `origin/` or `refs/heads/` prefixes:
+
+```powershell
+New-ReviewWorktree -BranchName '12345-feature'
+Remove-ReviewWorktree -BranchName '12345-feature'
+```
+
+See [Review worktrees](./docs/Worktree.md#review-worktrees) for removal safety checks and `-Force`.
+
+### Pull request attention
 
 ```powershell
 Get-PullRequestNeedingAttention | Format-Table Number, Title, Reasons, Url
@@ -193,23 +225,14 @@ Get-PullRequestNeedingAttention | Format-Table Number, Title, Reasons, Url
 
 See [Pull request attention](./docs/PullRequestAttention.md) for options and rules.
 
-## Testing
-
-```powershell
-Remove-ReviewWorktree -BranchName '12345-feature' -Force
-```
-
-Both functions support `-WhatIf`. Git errors are surfaced without continuing
-to subsequent cleanup steps. Locked worktrees and worktrees containing
-submodules remain subject to Git's removal safeguards.
-
 ## Architecture
 
 ### High-Level Overview
 
 `UVModule.psd1` is the manifest and lists the exported commands. Its root module, `UVModule.psm1`,
 dot-sources every `*.ps1` file under `Functions/`. The worktree functions call `git` and act on
-the repository and its `origin` remote.
+the repository and its `origin` remote. The pull request attention functions call the GitHub
+GraphQL API through `gh api graphql`.
 
 ```mermaid
 graph TD
@@ -217,12 +240,15 @@ graph TD
     classDef storage fill:#fff8e8,stroke:#b8a050,color:#000000
 
     A["UVModule.psd1<br>manifest"] -->|RootModule| B["UVModule.psm1<br>loader"]
-    B -->|dot-sources *.ps1| C["Functions/Worktree-Functions.ps1<br>six exported commands"]
+    B -->|dot-sources *.ps1| C["Functions/Worktree-Functions.ps1<br>six worktree commands"]
+    B -->|dot-sources *.ps1| G["Functions/PullRequestAttention-Functions.ps1<br>three pull request commands"]
+    G --> H["Functions/GitHub-Functions.ps1<br>GitHub helpers"]
     A -->|FunctionsToExport| D["PowerShell session"]
     C -->|git -C| E[("Local repository<br>and worktrees")]
     C -->|fetch and publish| F[("origin remote")]
+    H -->|gh api graphql| I[("GitHub")]
 
-    class E,F storage
+    class E,F,I storage
 ```
 
 The module is packaged and released separately from loading:
@@ -249,8 +275,12 @@ For task-specific repository navigation, see [`.github/AGENTS.md`](.github/AGENT
 | Manifest | `UVModule.psd1` | Module version (`ModuleVersion`), PowerShell 7.0 / Core requirement, exported function list |
 | Loader | `UVModule.psm1` | Entry point; dot-sources `Functions/**/*.ps1` |
 | Worktree functions | `Functions/Worktree-Functions.ps1` | `New-`/`Remove-` `Worktree`, `BugWorktree`, `ReviewWorktree` |
+| GitHub helpers | `Functions/GitHub-Functions.ps1` | Private helpers: remote parsing, `gh api graphql` calls, listing your open PRs and paging review threads |
+| Pull request attention functions | `Functions/PullRequestAttention-Functions.ps1` | Attention rules and the three `Get-*PullRequest*` commands |
 | Build script | `scripts/Build-ModulePackage.ps1` | Stages the manifest, loader, and `Functions/`, validates the manifest, and creates the `.nupkg` |
-| Tests | `Tests/` | `Worktree-Functions.Tests.ps1` (Pester) and `Package.Integration.ps1` (package install/update) |
+| Tests | `Tests/` | Pester tests (`Worktree-Functions.Tests.ps1`, `GitHub-Functions.Tests.ps1`, `PullRequestAttention-Functions.Tests.ps1`) and `Package.Integration.ps1` (package install/update) |
+| Documentation | `docs/` | Installation, worktree, pull request attention, and build/release guides |
+| Change history | `CHANGELOG.md` | Unreleased and per-version Added, Removed and Modified entries |
 | CI/release | `.github/workflows/module.yml` | Validates on push and pull request; publishes on `v*` tags |
 
 ### Technology Stack
@@ -259,9 +289,10 @@ For task-specific repository navigation, see [`.github/AGENTS.md`](.github/AGENT
 |-------|-----------|---------|
 | Language | PowerShell 7.0+ (Core) | Module implementation |
 | Source control | Git | Worktree, branch, fetch, and push operations |
+| GitHub access | GitHub CLI (`gh api graphql`) | Read-only pull request queries |
 | Packaging | PSResourceGet (`Compress-PSResource`) 1.1.0+ | Builds the `.nupkg` |
 | Distribution | GitHub Packages NuGet feed | Hosts published versions |
-| Testing | Pester 3.4.0 | Worktree tests |
+| Testing | Pester 3.4.0 | Worktree and pull request attention tests |
 | CI | GitHub Actions (`windows-latest`) | Validate and publish |
 
 ## Development
@@ -272,62 +303,27 @@ For the change history of each version, see [CHANGELOG.md](CHANGELOG.md).
 
 ### Running Tests
 
-Run the worktree tests with Pester (they use temporary local Git repositories and do
-not access the real remote). CI installs Pester 3.4.0 and runs them on `windows-latest`:
-
-```powershell
-Test-ModuleManifest .\UVModule.psd1
-Invoke-Pester .\Tests\Worktree-Functions.Tests.ps1
-```
-
-> **Note**: `Test-ModuleManifest` was verified on Linux with PowerShell 7.7. The `Invoke-Pester`
-> command has not been verified in the current environment because Pester 3.4.0 failed to
-> load there; CI runs it on Windows.
-
-`Tests\Package.Integration.ps1` is run directly by CI, not through Pester. It is intended for a
-disposable environment with no existing `UVModule` installation, because it temporarily installs
-and removes test versions for the current user.
+How to run the tests, the Git settings CI uses, and the package integration test caveats are in
+[Tests/README.md](Tests/README.md#running-the-tests). The commands to run before submitting a change
+are in [CONTRIBUTING.md](CONTRIBUTING.md#running-tests).
 
 ### Building
 
-To build without publishing, run the following from the repository root with
-PSResourceGet 1.1.0 or later installed:
-
-```powershell
-New-Item -ItemType Directory -Path .\package -Force | Out-Null
-.\scripts\Build-ModulePackage.ps1 -DestinationPath .\package
-```
-
-This produces `package\UVModule.<version>.nupkg`.
+To build the package without publishing, see [scripts/README.md](scripts/README.md#examples).
 
 ### Build and release
 
-1. Update `ModuleVersion` in `UVModule.psd1`, commit the change, and push it.
-   Each release needs a new version; published versions are immutable.
-   In the same commit, move the `Unreleased` entries in [CHANGELOG.md](CHANGELOG.md) into a section for the new version.
-2. Create and push a matching tag, for example:
+Releases are tag-driven: update `ModuleVersion` in `UVModule.psd1`, then push a matching `v<version>`
+tag, and the GitHub Actions workflow tests, builds, and publishes the package. See
+[Build and release](./docs/BuildRelease.md) for the full process, package visibility, and rollback.
 
-   ```powershell
-   git tag v0.1.0
-   git push origin v0.1.0
-   ```
+### Documentation
 
-3. The GitHub Actions workflow runs the tests, checks that the tag matches the
-   manifest, builds the package, and publishes it using `GITHUB_TOKEN` with
-   package write permission. Check the workflow result and package visibility
-   before installing. Repository or organization policies may need to permit
-   Actions to publish packages. For an existing package, grant the workflow
-   repository package access if needed.
-
-After the first release, check the package's visibility in GitHub Package
-settings. If it is private, change it to public there. GitHub warns that once a
-package is public, it cannot be made private again. Public GitHub Packages still
-require authentication to install; this is not a PowerShell Gallery release.
-
-If publication fails before the version exists, rerun the workflow after
-correcting the cause. If the package version was already published, verify it
-before deciding whether to publish a new version. To roll back, install a
-known-good version explicitly with `Install-PSResource -Version <version>`.
+- [Installation](./docs/Installation.md) (pointer to [Installation](#installation) above)
+- [Worktree functions](./docs/Worktree.md)
+- [Pull request attention](./docs/PullRequestAttention.md)
+- [Build and release](./docs/BuildRelease.md)
+- [docs/README.md](./docs/README.md) - index of the guides
 
 ## Troubleshooting
 
@@ -339,3 +335,5 @@ known-good version explicitly with `Install-PSResource -Version <version>`.
   commands; use the PSResourceGet commands shown above.
 - **Worktree removal refuses to continue** - commit and push or fetch the branch, or use `-Force`
   to discard uncommitted files and unpushed commits.
+- **Pull request commands stop with a message** - a missing `gh`, failed sign-in, unknown repository
+  or GraphQL error stops the command; see [Pull request attention](./docs/PullRequestAttention.md).

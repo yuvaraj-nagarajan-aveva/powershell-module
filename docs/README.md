@@ -6,7 +6,7 @@ User and maintainer documentation for the `UVModule` PowerShell module (PowerShe
 
 | File | Purpose |
 |---|---|
-| [Installation.md](./Installation.md) | Install from the GitHub Packages feed with PSResourceGet, or import from a checkout and via a profile |
+| [Installation.md](./Installation.md) | Pointer to the installation instructions in the root [README](../README.md#installation) (GitHub Packages feed with PSResourceGet, or import from a checkout and via a profile) |
 | [Worktree.md](./Worktree.md) | Usage of the worktree commands in `Functions\Worktree-Functions.ps1` (task, user story, bug, and review worktrees; `-WhatIf` previews; safe removal) |
 | [PullRequestAttention.md](./PullRequestAttention.md) | Commands that list your open GitHub pull requests with unresolved review threads or approvals awaiting merge |
 | [BuildRelease.md](./BuildRelease.md) | Versioning, tagging, the GitHub Actions publish workflow, and local builds with `scripts\Build-ModulePackage.ps1` |
@@ -31,4 +31,4 @@ User and maintainer documentation for the `UVModule` PowerShell module (PowerShe
 - Module entry points: `UVModule.psd1`, `UVModule.psm1`
 - Source: `Functions\`
 - Tests (Pester 3.4.0): `Tests\`, for example `Invoke-Pester .\Tests`
-- Contribution guidance: `CONTRIBUTING.md` (listed as missing in the discovery report; verify it exists before relying on it)
+- Contribution guidance: [CONTRIBUTING.md](../CONTRIBUTING.md)

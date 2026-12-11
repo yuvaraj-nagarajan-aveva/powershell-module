@@ -6,6 +6,14 @@
 **Status**: Draft  
 **Input**: User description: "script functions to check my pull requests to list out ones having active comments still not resolved. And another to list out ones which have reviews approved but not completed and a final one that merges both to give me a list of PRs that need my attention"
 
+## Table of Contents
+
+- [Clarifications](#clarifications)
+- [User Scenarios & Testing](#user-scenarios--testing-mandatory)
+- [Requirements](#requirements-mandatory)
+- [Success Criteria](#success-criteria-mandatory)
+- [Assumptions](#assumptions)
+
 ## Clarifications
 
 ### Session 2026-11-12
