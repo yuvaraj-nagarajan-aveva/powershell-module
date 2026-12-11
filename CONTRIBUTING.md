@@ -79,6 +79,7 @@ The `package/` output is a build artifact; do not commit it.
 | Path | Purpose |
 |---|---|
 | `UVModule.psd1` | Module manifest: version, PowerShell requirements, exported functions |
+| `CHANGELOG.md` | Change history: Unreleased and per-version Added, Removed and Modified entries |
 | `UVModule.psm1` | Entry point; dot-sources every `*.ps1` under `Functions/` |
 | `Functions/` | Function implementations (`Worktree-Functions.ps1`) |
 | `Tests/` | `Worktree-Functions.Tests.ps1` (Pester) and `Package.Integration.ps1` (install/update test) |
@@ -102,7 +103,8 @@ These match the `feat-<id>[-suffix]` and `bug-<id>[-suffix]` convention the modu
 2. Keep each commit to one logical change.
 3. When you add or rename a public function, update `FunctionsToExport` in `UVModule.psd1`. Functions not listed there are not exported.
 4. Update [README.md](README.md) when user-visible behavior changes.
-5. Run the [validation commands](#running-tests) before pushing.
+5. Record the change in [CHANGELOG.md](CHANGELOG.md) under `Unreleased`, as a bullet in `Added` (new behavior), `Removed` (deleted behavior) or `Modified` (behavior changed in place). A replaced function is `Removed` for the old and `Added` for the new.
+6. Run the [validation commands](#running-tests) before pushing.
 
 ### Commit Messages
 
@@ -118,7 +120,7 @@ Follow that style: a concise subject describing the change, with detail in the b
 
 ### Versioning
 
-Each release needs a new `ModuleVersion` in `UVModule.psd1`, and published versions are immutable. Do not change the version in an unrelated change. See the "Build and release" section of [README.md](README.md) for the tag-and-publish process; the publish job fails if the tag (`v<version>`) does not match the manifest version.
+Each release needs a new `ModuleVersion` in `UVModule.psd1`, and published versions are immutable. Do not change the version in an unrelated change. When you bump the version, move the entries under `Unreleased` in [CHANGELOG.md](CHANGELOG.md) into a new `## [<version>] - <YYYY-MM-DD>` section above the previous release and leave an empty `Unreleased` section with `- No changes.` under each of Added, Removed and Modified. See the "Build and release" section of [README.md](README.md) for the tag-and-publish process; the publish job fails if the tag (`v<version>`) does not match the manifest version.
 
 ## Coding Standards
 
@@ -208,6 +210,7 @@ All tests must pass before a pull request is merged; CI fails the job if `Failed
 - [ ] `./scripts/Build-ModulePackage.ps1` builds if you changed packaging, the manifest, or file layout
 - [ ] New or changed exports are listed in `FunctionsToExport`
 - [ ] [README.md](README.md) is updated for user-visible changes
+- [ ] [CHANGELOG.md](CHANGELOG.md) has an entry under `Unreleased` in Added, Removed or Modified
 - [ ] No secrets, tokens, or machine-specific paths are committed
 
 ### Pull Request Process

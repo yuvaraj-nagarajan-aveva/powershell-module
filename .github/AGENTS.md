@@ -9,6 +9,8 @@
 4. Inspect the relevant code and adjacent tests before creating new patterns.
 5. Run the narrowest applicable validation before broader checks.
 
+**Main source tree:** the repository root (`.`) is the user-confirmed main source tree. It holds the `UVModule.psd1` manifest and the `UVModule.psm1` entry point. `Functions/` holds supporting function files that `UVModule.psm1` dot-sources.
+
 ## Task Router
 
 | Task | Read first | Inspect | Validate |
@@ -19,15 +21,17 @@
 | Documentation change | [`README.md`](../README.md), [`CONTRIBUTING.md`](../CONTRIBUTING.md) | `README.md` | Review Markdown rendering and PowerShell code examples |
 | CI/CD or release workflow change | [`README.md`](../README.md), [`scripts/README.md`](../scripts/README.md) | `.github/workflows/module.yml`, `scripts/Build-ModulePackage.ps1`, `Tests/Package.Integration.ps1` | `Invoke-Pester ./Tests/Worktree-Functions.Tests.ps1`; `Test-ModuleManifest ./UVModule.psd1` |
 | Version, manifest, or dependency change | [`README.md`](../README.md) | `UVModule.psd1`, `.github/workflows/module.yml` | `Test-ModuleManifest ./UVModule.psd1`; `Invoke-Pester ./Tests/Worktree-Functions.Tests.ps1` |
+| Feature specification change (documentation only) | [`specs/README.md`](../specs/README.md), [`CONTRIBUTING.md`](../CONTRIBUTING.md) | `specs` | Review Markdown rendering and confirm relative links resolve; no code or tests are affected |
 
 ## Repository Map
 
 | Area | Purpose | Guidance |
 |---|---|---|
-| `.` (repository root) | PowerShell module root: manifest (`UVModule.psd1`) and loader (`UVModule.psm1`) exporting the Git worktree functions | [`README.md`](../README.md) |
-| `Functions/` | Module function implementations dot-sourced by `UVModule.psm1` | [`Functions/README.md`](../Functions/README.md) |
+| `.` (repository root) | **Main source tree (user-confirmed):** PowerShell module root with the `UVModule.psd1` manifest and the `UVModule.psm1` entry point exporting the Git worktree functions | [`README.md`](../README.md) |
+| `Functions/` | Supporting function files (`Worktree-Functions.ps1`) dot-sourced by `UVModule.psm1`; part of the main source tree | [`Functions/README.md`](../Functions/README.md) |
 | `Tests/` | Pester worktree tests and package install/update integration test | [`Tests/README.md`](../Tests/README.md) |
 | `scripts/` | Build tooling that stages the module and creates the package | [`scripts/README.md`](../scripts/README.md) |
+| `specs/` | Feature specification artifacts (spec, plan, tasks, research) for `002-add-module-changelog`; documentation only, not source code | [`specs/README.md`](../specs/README.md) |
 
 ## Global Constraints
 

@@ -345,6 +345,7 @@ For task-specific repository navigation, see [`.github/AGENTS.md`](.github/AGENT
 
 For task-specific repository navigation, see [`.github/AGENTS.md`](.github/AGENTS.md).
 For contribution process and expectations, see [CONTRIBUTING.md](CONTRIBUTING.md).
+For the change history of each version, see [CHANGELOG.md](CHANGELOG.md).
 
 ### Running Tests
 
@@ -380,6 +381,7 @@ This produces `package\UVModule.<version>.nupkg`.
 
 1. Update `ModuleVersion` in `UVModule.psd1`, commit the change, and push it.
    Each release needs a new version; published versions are immutable.
+   In the same commit, move the `Unreleased` entries in [CHANGELOG.md](CHANGELOG.md) into a section for the new version.
 2. Create and push a matching tag, for example:
 
    ```powershell
