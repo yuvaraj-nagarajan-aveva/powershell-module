@@ -11,7 +11,7 @@ For changes in this area:
 
 - Read this README before modifying files here.
 - Follow the local boundaries and conventions below.
-- Run the validation commands listed in this document.
+- Run the validation commands listed in [Quick Reference](#quick-reference).
 
 ## Table of Contents
 
@@ -22,7 +22,7 @@ For changes in this area:
 - [Examples](#examples)
 - [Dependencies](#dependencies)
 - [Architecture](#architecture)
-- [Development Guidelines](#development-guidelines)
+- [Conventions](#conventions)
 - [Troubleshooting](#troubleshooting)
 - [Related Documentation](#related-documentation)
 - [Quick Reference](#quick-reference)
@@ -59,12 +59,19 @@ flowchart LR
 
 ### What's Inside
 
-- **`Build-ModulePackage.ps1`** - Copies `UVModule.psd1`, `UVModule.psm1`, and `Functions/` into a temporary staging folder, validates the manifest, and packs it.
+**`Build-ModulePackage.ps1`** packages the module for distribution. It:
+
+1. Resolves the source and destination paths.
+2. Creates a temporary staging folder containing a `UVModule` directory.
+3. Copies `UVModule.psd1`, `UVModule.psm1` and the `Functions` folder into it.
+4. Validates the manifest with `Test-ModuleManifest`.
+5. Runs `Compress-PSResource` to create the package in `DestinationPath`.
+6. Removes the staging folder, including when an error occurs.
 
 ### Organization Pattern
 
 - One script per build task, flat layout (no subfolders).
-- Scripts are advanced scripts (`[CmdletBinding()]`) with a `param` block and `$ErrorActionPreference = 'Stop'`.
+- Scripts are advanced scripts (`[CmdletBinding()]`) with a typed `param` block and `$ErrorActionPreference = 'Stop'`.
 - Dependencies flow one way: scripts read the module root; nothing in the module depends on `scripts/`.
 
 ## Usage
@@ -97,7 +104,7 @@ New-Item -ItemType Directory -Path ./package -Force | Out-Null
 ./scripts/Build-ModulePackage.ps1 -DestinationPath ./package
 ```
 
-The output file name is `UVModule.<version>.nupkg`, where `<version>` is `ModuleVersion` from `UVModule.psd1` (for example, `UVModule.0.1.0.nupkg`).
+The output file name is `UVModule.<version>.nupkg`, where `<version>` is `ModuleVersion` from `UVModule.psd1` (for example, `UVModule.0.1.0.nupkg`). The destination folder must already exist, which is why the example creates it first. The `package/` output is a build artifact; do not commit it.
 
 Build from another source folder (as `Tests/Package.Integration.ps1` does to simulate an update):
 
@@ -122,11 +129,14 @@ flowchart LR
 
 The staging folder is always removed in a `finally` block, including on failure.
 
-## Development Guidelines
+## Conventions
 
-- Keep `$ErrorActionPreference = 'Stop'` so failures stop the build.
+Repository-wide style rules are in [CONTRIBUTING.md](../CONTRIBUTING.md#coding-standards). Rules specific to this folder:
+
+- Keep `[CmdletBinding()]` with a typed `param` block, and `$ErrorActionPreference = 'Stop'` so failures stop the build.
+- Use `-LiteralPath` for paths.
 - If you add a new top-level file or folder that must ship in the package, update the copy step in `Build-ModulePackage.ps1`; only the manifest, loader, and `Functions/` are staged today.
-- Do not leave staging output behind; keep cleanup in `finally`.
+- Do not leave staging output behind; keep temporary resource cleanup in `finally`.
 - Changes here affect releases and the package integration test; call this out in the pull request description.
 
 ## Troubleshooting
@@ -141,17 +151,18 @@ The staging folder is always removed in a `finally` block, including on failure.
 
 - [Root README](../README.md) - module overview and install instructions
 - [CONTRIBUTING.md](../CONTRIBUTING.md) - contribution workflow
+- [Build and release](../docs/BuildRelease.md) - versioning, tagging, and the publish workflow
 - [`.github/workflows/module.yml`](../.github/workflows/module.yml) - release workflow that calls this script
 - [`Tests/Package.Integration.ps1`](../Tests/Package.Integration.ps1) - integration test that builds with this script
+- [`../UVModule.psd1`](../UVModule.psd1), [`../UVModule.psm1`](../UVModule.psm1) - module manifest and entry point
+- [`../Functions/`](../Functions/README.md) - module functions that get packaged
 
 ## Quick Reference
 
-```powershell
-# Validate the manifest
-Test-ModuleManifest ./UVModule.psd1
+Validate the manifest, then build the package as shown in [Examples](#examples):
 
-# Build the package
-./scripts/Build-ModulePackage.ps1 -DestinationPath ./package
+```powershell
+Test-ModuleManifest ./UVModule.psd1
 ```
 
 > **Note**: The build command was verified on Linux with PowerShell 7.7.0 and PSResourceGet 1.3.1 (produced `UVModule.0.1.0.nupkg`). CI runs on `windows-latest`, where `Tests/Package.Integration.ps1` is also run; that test was not run here.

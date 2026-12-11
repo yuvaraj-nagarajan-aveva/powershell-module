@@ -25,28 +25,31 @@ This repository does not currently define a code of conduct. Be respectful and c
 
 ### Prerequisites
 
-- PowerShell 7.0 or later (the manifest sets `PowerShellVersion = '7.0'` and `CompatiblePSEditions = @('Core')`; Windows PowerShell 5.1 is not supported)
-- Git
-- `Microsoft.PowerShell.PSResourceGet` 1.1.0 or later (included with PowerShell 7.4+; needed for `Compress-PSResource` in the build script)
+The runtime prerequisites (PowerShell 7.0 or later, Core edition only; Git; `Microsoft.PowerShell.PSResourceGet` 1.1.0 or later) are listed in the root [README](README.md#prerequisites). The manifest sets `PowerShellVersion = '7.0'` and `CompatiblePSEditions = @('Core')`; Windows PowerShell 5.1 is not supported. PSResourceGet is included with PowerShell 7.4+ and is needed for `Compress-PSResource` in the build script. For development you also need:
+
 - Pester 3.4.0 exactly (the version CI installs and the existing tests are written for)
 - A GitHub account with access to this repository
 
 ### Clone
+
+Fork and clone the repository:
 
 ```bash
 git clone https://github.com/yuvaraj-nagarajan-aveva/powershell-module.git
 cd powershell-module
 ```
 
-Create a branch for your work (see [Branch Naming](#branch-naming)):
+Create a branch from the default branch for your work (see [Branch Naming](#branch-naming)):
 
 ```bash
 git checkout -b your-branch-name
 ```
 
+New `.ps1` files added under `Functions/` are loaded automatically by `UVModule.psm1`.
+
 ### Set Up Development Environment
 
-The root [README.md](README.md) covers installing the published package and importing from a checkout. For development, install the test dependencies (the same commands CI runs):
+The root [README](README.md#installation) covers installing the published package and importing from a checkout. For development, install the test dependencies (the same commands CI runs):
 
 ```powershell
 Install-Module Pester -RequiredVersion 3.4.0 -Scope CurrentUser -Force -SkipPublisherCheck
@@ -62,29 +65,13 @@ Import-Module ./UVModule.psd1 -Force
 Get-Command *-Worktree, *-BugWorktree, *-ReviewWorktree
 ```
 
-Verify the manifest and build:
-
-```powershell
-Test-ModuleManifest ./UVModule.psd1
-New-Item -ItemType Directory -Path ./package -Force | Out-Null
-./scripts/Build-ModulePackage.ps1 -DestinationPath ./package
-```
+Then run the [validation commands](#running-tests). To build the package locally, see [scripts/README.md](scripts/README.md#examples). The `package/` output is a build artifact; do not commit it.
 
 > **Note**: `Test-ModuleManifest` and `Build-ModulePackage.ps1` were verified on Linux with PowerShell 7.7. The Pester commands in this document were not run in the authoring environment (Pester 3.4.0 was not installed). CI runs on `windows-latest`, and some scripts and tests use backslash paths, so Windows is the reference platform.
 
-The `package/` output is a build artifact; do not commit it.
-
 ### Repository Layout
 
-| Path | Purpose |
-|---|---|
-| `UVModule.psd1` | Module manifest: version, PowerShell requirements, exported functions |
-| `CHANGELOG.md` | Change history: Unreleased and per-version Added, Removed and Modified entries |
-| `UVModule.psm1` | Entry point; dot-sources every `*.ps1` under `Functions/` |
-| `Functions/` | Function implementations (`Worktree-Functions.ps1`) |
-| `Tests/` | `Worktree-Functions.Tests.ps1` (Pester) and `Package.Integration.ps1` (install/update test) |
-| `scripts/` | `Build-ModulePackage.ps1`, which stages the module and creates the `.nupkg` |
-| `.github/workflows/module.yml` | CI: validate, then publish on version tags |
+The layout of the repository, including each folder and file, is described in the root README [Components](README.md#components) table. Each folder has its own README with folder-specific rules: [Functions](Functions/README.md), [Tests](Tests/README.md), [scripts](scripts/README.md), [docs](docs/README.md), and [specs](specs/README.md).
 
 ## Development Workflow
 
@@ -102,7 +89,7 @@ These match the `feat-<id>[-suffix]` and `bug-<id>[-suffix]` convention the modu
 1. Work on a branch, not directly on `main`.
 2. Keep each commit to one logical change.
 3. When you add or rename a public function, update `FunctionsToExport` in `UVModule.psd1`. Functions not listed there are not exported.
-4. Update [README.md](README.md) when user-visible behavior changes.
+4. Update [README.md](README.md) or the matching file in [docs/](docs/README.md) when user-visible behavior or usage changes.
 5. Record the change in [CHANGELOG.md](CHANGELOG.md) under `Unreleased`, as a bullet in `Added` (new behavior), `Removed` (deleted behavior) or `Modified` (behavior changed in place). A replaced function is `Removed` for the old and `Added` for the new.
 6. Run the [validation commands](#running-tests) before pushing.
 
@@ -120,18 +107,19 @@ Follow that style: a concise subject describing the change, with detail in the b
 
 ### Versioning
 
-Each release needs a new `ModuleVersion` in `UVModule.psd1`, and published versions are immutable. Do not change the version in an unrelated change. When you bump the version, move the entries under `Unreleased` in [CHANGELOG.md](CHANGELOG.md) into a new `## [<version>] - <YYYY-MM-DD>` section above the previous release and leave an empty `Unreleased` section with `- No changes.` under each of Added, Removed and Modified. See the "Build and release" section of [README.md](README.md) for the tag-and-publish process; the publish job fails if the tag (`v<version>`) does not match the manifest version.
+Each release needs a new `ModuleVersion` in `UVModule.psd1`, and published versions are immutable. Do not change the version in an unrelated change. When you bump the version, move the entries under `Unreleased` in [CHANGELOG.md](CHANGELOG.md) into a new `## [<version>] - <YYYY-MM-DD>` section above the previous release and leave an empty `Unreleased` section with `- No changes.` under each of Added, Removed and Modified. Releases are tag-driven; see [docs/BuildRelease.md](docs/BuildRelease.md) for the tag-and-publish process. The publish job fails if the tag (`v<version>`) does not match the manifest version.
 
 ## Coding Standards
 
-These conventions are inferred from the existing code in `Functions/`, `scripts/`, and `Tests/`. Match the surrounding code when in doubt.
+These conventions are inferred from the existing code in `Functions/`, `scripts/`, and `Tests/`. Match the surrounding code when in doubt. Conventions that apply only to one folder are in that folder's README ([Functions](Functions/README.md#development-guidelines), [scripts](scripts/README.md#conventions), [Tests](Tests/README.md#conventions)).
 
 ### Style Guide
 
 **General:**
 
-- Indent with 4 spaces; opening braces stay on the same line (`function Name {`, `if (...) {`, `}` then `else {` on the next line).
-- Use `$ErrorActionPreference = 'Stop'` in scripts and `-ErrorAction Stop` for commands whose failure must stop execution.
+- Indent with 4 spaces; opening braces stay on the same line (`function Name {`, `if (...) {`, `}` then `else {` or `catch {` on the next line).
+- Use typed `param ([string] $Name)` blocks with a space after `param`.
+- Use `$ErrorActionPreference = 'Stop'` in scripts and `-ErrorAction Stop` for commands whose failure must stop execution. Throw on errors rather than silently continuing.
 - Use single-quoted strings unless interpolation is needed.
 - Align hashtable and `[PSCustomObject]` property values on `=`.
 - Use `-LiteralPath` for file system paths and `Join-Path` rather than string concatenation.
@@ -143,24 +131,20 @@ These conventions are inferred from the existing code in `Functions/`, `scripts/
 - Parameters use PascalCase (`WorkItemId`, `RepositoryPath`); variables use camelCase (`$worktreeParent`, `$checkedOutBranch`).
 - Internal helpers are script-scoped scriptblocks named in PascalCase (`$script:InvokeReviewGit`, `$script:GetWorktreeTarget`), invoked with `& $script:Name`.
 - Source files are PascalCase with hyphens (`Worktree-Functions.ps1`, `Build-ModulePackage.ps1`).
+- Test files are named `<Source>.Tests.ps1` (the integration script is `<Area>.Integration.ps1`).
 
-**Public function conventions** (see `New-Worktree` in `Functions/Worktree-Functions.ps1`):
+**External calls:**
 
-- Start with comment-based help (`.SYNOPSIS`, `.PARAMETER`, `.EXAMPLE`) inside the function body.
-- Use `[CmdletBinding(SupportsShouldProcess)]`; destructive removal commands also use `ConfirmImpact = 'High'`. Support `-WhatIf` for anything that changes state.
-- Never overwrite existing branches or folders, and never delete anything without the safety checks described in the Readme.
-- Wrap external `git` calls with the existing `$script:InvokeReviewGit` helper so failures surface as errors.
+- Call `git` through the existing wrapper (`$script:InvokeReviewGit`), which throws on a non-zero exit code.
+- Call GitHub only through `$script:InvokeGitHubGraphQL` (read-only queries).
 
 **Comments:** Add comments only to explain non-obvious reasons (for example, why Pester 3 needs a workaround), not to restate code.
 
+The conventions for public functions (comment-based help, `SupportsShouldProcess`, safety rules) are in [Functions/README.md](Functions/README.md#development-guidelines).
+
 ### Linting and Formatting
 
-The repository has no configured linter, formatter, `.editorconfig`, or pre-commit hook. Before committing:
-
-```powershell
-Test-ModuleManifest ./UVModule.psd1
-Invoke-Pester ./Tests/Worktree-Functions.Tests.ps1
-```
+The repository has no configured linter, formatter, `.editorconfig`, or pre-commit hook. Before committing, run the [validation commands](#running-tests).
 
 ## Testing Requirements
 
@@ -171,33 +155,15 @@ CI (`.github/workflows/module.yml`, job `validate`) runs the manifest check, the
 ```powershell
 Import-Module Pester -RequiredVersion 3.4.0 -Force
 Test-ModuleManifest ./UVModule.psd1
-Invoke-Pester ./Tests/Worktree-Functions.Tests.ps1
+Invoke-Pester ./Tests
 ```
 
-CI also sets `safe.bareRepository=all` through `GIT_CONFIG_*` environment variables so tests can use bare repositories. If Git refuses to operate on the temporary bare repositories locally, set the same variables:
-
-```powershell
-$env:GIT_CONFIG_COUNT = '1'
-$env:GIT_CONFIG_KEY_0 = 'safe.bareRepository'
-$env:GIT_CONFIG_VALUE_0 = 'all'
-```
-
-The package integration test builds packages, registers a temporary local feed, and installs and uninstalls `UVModule` for the current user:
-
-```powershell
-./Tests/Package.Integration.ps1
-```
-
-> **Warning**: Run the integration test only in a disposable environment. It throws if `UVModule` is already installed, and it modifies the current-user module directory.
+CI sets Git environment variables so the tests can use bare repositories, and the package integration test must only be run in a disposable environment; both are explained in [Tests/README.md](Tests/README.md#running-the-tests).
 
 ### Writing Tests
 
-- Worktree tests use Pester 3.4.0 syntax: `Describe`, `It`, `BeforeEach`/`AfterEach`, and `Should Be` (no dash). Do not use Pester 4/5 syntax such as `Should -Be`.
-- Name tests `Command_Condition_ExpectedResult` (for example, `NewBugWorktree_WhatIf_ReturnsPlanWithoutRemoteAccess`).
-- Tests dot-source `Functions/Worktree-Functions.ps1` and create temporary local Git repositories under the system temp directory, including a bare repository standing in for `origin`. They must not contact a real remote.
-- Clean up in `AfterEach`, removing only the uniquely named temporary directory the test created.
-- Pester 3's `Should Throw` does not recognize exceptions under PowerShell 7; use the `Assert-ReviewFailure` helper defined in `Tests/Worktree-Functions.Tests.ps1`.
 - Add or update tests for every behavior change to the functions, including the `-WhatIf` and refusal/safety paths where relevant.
+- Use Pester 3.4.0 syntax, never call a real remote or GitHub from tests, and clean up temporary resources. The full test conventions (naming, helpers, temporary repositories, test doubles) are in [Tests/README.md](Tests/README.md#conventions).
 
 All tests must pass before a pull request is merged; CI fails the job if `FailedCount` is non-zero. No coverage threshold is configured.
 
@@ -206,10 +172,10 @@ All tests must pass before a pull request is merged; CI fails the job if `Failed
 ### Before You Submit
 
 - [ ] `Test-ModuleManifest ./UVModule.psd1` succeeds
-- [ ] `Invoke-Pester ./Tests/Worktree-Functions.Tests.ps1` passes
+- [ ] `Invoke-Pester ./Tests` passes
 - [ ] `./scripts/Build-ModulePackage.ps1` builds if you changed packaging, the manifest, or file layout
 - [ ] New or changed exports are listed in `FunctionsToExport`
-- [ ] [README.md](README.md) is updated for user-visible changes
+- [ ] [README.md](README.md) or [docs/](docs/README.md) is updated for user-visible changes
 - [ ] [CHANGELOG.md](CHANGELOG.md) has an entry under `Unreleased` in Added, Removed or Modified
 - [ ] No secrets, tokens, or machine-specific paths are committed
 

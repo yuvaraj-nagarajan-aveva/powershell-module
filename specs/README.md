@@ -29,11 +29,12 @@ For changes in this area:
 
 | Feature folder | Summary |
 |----------------|---------|
+| [`001-pr-attention-functions`](001-pr-attention-functions/spec.md) | Adds the read-only `Get-PullRequestWithUnresolvedThread`, `Get-ApprovedPullRequestNotMerged` and `Get-PullRequestNeedingAttention` commands for your GitHub pull requests |
 | [`002-add-module-changelog`](002-add-module-changelog/spec.md) | Adds a root `CHANGELOG.md` with Unreleased and per-version sections, each containing Added, Removed and Modified subsections |
 
 ## Feature Folder Layout
 
-Each feature folder is named `NNN-short-feature-name` and contains the artifacts below. Files present in `002-add-module-changelog/`:
+Each feature folder is named `NNN-short-feature-name` and contains the artifacts below. Files present in `002-add-module-changelog/` (`001-pr-attention-functions/` also has `contracts/commands.md`, the command parameter and error contracts):
 
 | File | Role |
 |------|------|

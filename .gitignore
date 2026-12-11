@@ -1,0 +1,6 @@
+package/
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.copilottracking/
